@@ -19,7 +19,10 @@ let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { S = {}; }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const keysOf = p => [...p.read.map(r => `r:${p.num}:${r[0]}`), ...p.code.map((_, i) => `c:${p.num}:${i}`), ...p.ex.map((_, i) => `x:${p.num}:${i}`), ...p.check.map((_, i) => `q:${p.num}:${i}`)];
+// per study section: u = build, k = check question, b = book section outside the station's reading list, s = source file outside its source list
+const studyKeys = p => p.sub.flatMap(({ study: z }, i) => [`u:${p.num}:${i}`, ...z.check.map((_, j) => `k:${p.num}:${i}:${j}`), ...z.books.map(b => `b:${p.num}:${i}:${b[0]}`), ...(typeof z.real.at === 'string' ? [`s:${p.num}:${i}`] : [])]);
+const partKeys = (p, i) => { const s = p.sub[i], z = s.study; return [`u:${p.num}:${i}`, ...z.check.map((_, j) => `k:${p.num}:${i}:${j}`), ...z.books.map(b => `b:${p.num}:${i}:${b[0]}`), typeof z.real.at === 'number' ? `c:${p.num}:${z.real.at}` : `s:${p.num}:${i}`, ...Object.keys(z.get).map(j => `r:${p.num}:${p.read[j][0]}`)]; };
+const keysOf = p => [...studyKeys(p), ...p.read.map(r => `r:${p.num}:${r[0]}`), ...p.code.map((_, i) => `c:${p.num}:${i}`), ...p.ex.map((_, i) => `x:${p.num}:${i}`), ...p.check.map((_, i) => `q:${p.num}:${i}`)];
 const msKeys = c => (c.milestones || []).map((_, i) => `m:${c.id}:${i}`);
 const ratio = ks => ks.length ? ks.filter(k => S[k]).length / ks.length : 0;
 const pctOf = p => ratio(keysOf(p));
@@ -112,7 +115,7 @@ function board() {
   const nx = nextStation();
   return `<div class="band" style="background:linear-gradient(90deg,${D.lines.map((l, i, a) => `${l.color} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></div><div class="in board">
   <div class="kick">Departures</div><h2>${P.length} stations · ${D.lines.length} lines</h2>
-  <p class="obj">Start at the first station and follow the line down. Each station is one topic: steps, reading (book pages are the printed numbers in your copy), source, exercises in <code>libser</code>, checkpoints, then optional reading. When the route switches line, the next station builds on the chapters you just finished.</p>
+  <p class="obj">Start at the first station and follow the line down. Each station has a few study sections, and each section has the same seven parts: the question, why it matters, the idea with an example you can run, something to build, one function of real code, three questions, and the exact book sections to read. Compile the examples with <code>-std=c23</code> (or <code>-std=c2x</code> on older compilers). When the route switches line, the next station builds on the chapters you just finished.</p>
   ${nx ? `<a class="nav2" style="display:block;text-decoration:none" href="#/p/${nx.num}"><span style="display:block;padding:12px 14px;border:2px solid var(--ink);border-radius:8px;background:${lineOf.get(nx.num).color};color:#fff"><small class="mono" style="display:block;margin-bottom:4px;opacity:.85">NEXT STOP · ${lab(nx.num)} · ${fmt(pctOf(nx))}</small><b style="font:800 20px/1.1 var(--sans);font-stretch:78%;text-transform:uppercase">${esc(nx.title)}</b></span></a>` : ''}
   <ul class="lines">${D.lines.map(l => { const ks = l.phases.flatMap(n => keysOf(byNum.get(n))); return `<li><span class="bullet" style="background:${l.color}">${l.letter}</span><b>${esc(l.name)} line</b><span class="mono">${fmt(ratio(ks))}</span><p>${esc(l.role)} · ${l.phases.length} stations</p></li>`; }).join('')}</ul>
   <p class="hint">Ticks are saved in this browser. Use Save → Export for a backup.</p></div>`;
@@ -128,34 +131,45 @@ function codeItem(path) {
   const m = file.match(/^https?:\/\/github\.com\/[^/]+\/([^/]+)\/(?:blob|tree)\/[^/]+\/(.+)$/);
   return `<a href="${esc(file)}" target="_blank" rel="noopener"><code>${esc(m ? m[1] + ': ' + shortPath(m[2]) : file.replace(/^https?:\/\//, ''))}</code></a>${tail}`;
 }
-function readItem(p, [k, note]) {
-  const t = docTitle.get(k) || k;
-  let label;
-  if (k.startsWith('ec:')) { const m = t.match(/^(.*?)\s·\sp\.(\S+)$/) || [, t, '']; label = `<span class="book">p.${esc(m[2])}</span>${esc(m[1])}`; }
-  else label = `<a href="${esc(k)}" target="_blank" rel="noopener">${esc(docTitle.get(k) || k.replace(/^https?:\/\//, ''))}</a>`;
-  return tick(`r:${p.num}:${k}`, label + (note ? `<span class="n">${note}</span>` : ''));
-}
 
-// ---------- topic body: outline of subtopics, then each subtopic with its reading, source, steps and optional links
-const readTick = (p, x) => readItem(p, x);
-const codeTick = (p, [path, note], j) => tick(`c:${p.num}:${j}`, codeItem(path) + (note ? `<span class="n">${note}</span>` : ''));
+// ---------- a study section, always in the same seven parts
 const frItem = f => `<div class="fr"><span class="ty">${esc(f[0])}</span><div><a href="${esc(f[2])}" target="_blank" rel="noopener">${esc(f[1])}</a>${f[3] ? `<p>${esc(f[3])}</p>` : ''}</div></div>`;
-function topicBody(p) {
-  if (!p.sub) return `<section><h3>How to learn it</h3><ol class="steps">${p.method.map(m => `<li>${m}</li>`).join('')}</ol></section>
-  <section><h3>Read <small>${p.read.length}</small></h3><ul class="ticks">${p.read.map(x => readTick(p, x)).join('')}</ul></section>
-  <section><h3>Source <small>${p.code.length}</small></h3><ul class="ticks">${p.code.map((x, j) => codeTick(p, x, j)).join('')}</ul></section>
-  <details><summary>Further reading <small>${p.further.length} · optional</small></summary><div class="body">${p.further.map(frItem).join('')}</div></details>`;
-  const outline = `<section class="outline"><h3>In this topic <small>${p.sub.length} subtopics</small></h3><ol>${p.sub.map((s, i) => `<li><button type="button" data-sub="sub-${p.num}-${i}"><b>${esc(s.t)}</b><span>${s.pts.join(' · ')}</span></button></li>`).join('')}</ol></section>`;
-  const blocks = p.sub.map((s, i) => `<section class="subt" id="sub-${p.num}-${i}"><h3><span class="sn">${i + 1}</span>${esc(s.t)}</h3>
-    <ul class="pts">${s.pts.map(x => `<li>${x}</li>`).join('')}</ul>
-    ${s.how.length ? `<ol class="steps">${s.how.map(m => `<li>${m}</li>`).join('')}</ol>` : ''}
-    ${(s.r || []).length ? `<h4>Read <small>${s.r.length}</small></h4><ul class="ticks">${s.r.map(j => readTick(p, p.read[j])).join('')}</ul>` : ''}
-    ${(s.c || []).length ? `<h4>Source <small>${s.c.length}</small></h4><ul class="ticks">${s.c.map(j => codeTick(p, p.code[j], j)).join('')}</ul>` : ''}
-    ${(s.f || []).length ? `<h4>Go deeper <small>optional</small></h4><div class="body sf">${s.f.map(j => frItem(p.further[j])).join('')}</div>` : ''}
-  </section>`).join('');
-  return outline + blocks;
+const PARTS = ['The question', 'Why it matters', 'The idea', 'Build it', 'Compare with the real code', 'Check yourself', 'Go deeper'];
+const part = (n, body, note) => `<div class="part p${n}"><h4><i>${n}</i>${PARTS[n - 1]}${note ? ` <small>${note}</small>` : ''}</h4>${body}</div>`;
+const block = (title, text, copy) => `<div class="cmd"><header><span>${title}</span>${copy ? '<button type="button" data-copy>Copy</button>' : ''}</header><pre tabindex="0"><code>${esc(text)}</code></pre></div>`;
+const chapterOf = k => { const c = k.slice(3).split('.')[0]; return c === 'intro' ? 'Introduction' : c === 'A' ? 'Appendix' : `Chapter ${c}`; };
+const bareFile = path => path.split(/\s—\s/)[0];
+function studyBody(p, i) {
+  const s = p.sub[i], z = s.study;
+  const inList = typeof z.real.at === 'number', path = inList ? bareFile(p.code[z.real.at][0]) : z.real.at;
+  const rest = (s.c || []).filter(j => j !== z.real.at);
+  // readings: book sections grouped under book and chapter, then pages and specs
+  const books = new Map(), pages = [], put = (g, li) => (books.get(g) || books.set(g, []).get(g)).push(li);
+  for (const j of Object.keys(z.get).map(Number).sort((a, b) => a - b)) {
+    const k = p.read[j][0], t = docTitle.get(k) || k, key = `r:${p.num}:${k}`;
+    if (k.startsWith('ec:')) { const m = t.match(/^(.*?)\s·\sp\.(\S+)$/) || [, t, '']; put(`Effective C, 2nd ed. · ${chapterOf(k)}`, tick(key, `<span class="book">p.${esc(m[2])}</span><b>${esc(m[1])}</b><span class="n">${z.get[j]}</span>`)); }
+    else pages.push(tick(key, `<a href="${esc(k)}" target="_blank" rel="noopener">${esc(t)}</a><span class="n">${z.get[j]}</span>`));
+  }
+  for (const [k, title, sec, what, url] of z.books) {
+    const m = sec.match(/^(Introduction|Appendix|ch\. \d+), “(.*)”, p\.(\S+)$/), key = `b:${p.num}:${i}:${k}`;
+    if (m) put(`Effective C, 2nd ed. · ${m[1].replace('ch. ', 'Chapter ')}`, tick(key, `<span class="book">p.${esc(m[3])}</span><b>${esc(m[2])}</b><span class="n">${what}</span>`));
+    else put(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)}</a>`, tick(key, `<b>${esc(sec)}</b><span class="n">${what}</span>`));
+  }
+  const read = [...books].map(([g, li]) => `<h5>${g}</h5><ul class="ticks">${li.join('')}</ul>`).join('') + (pages.length ? `<h5>Specifications and pages</h5><ul class="ticks">${pages.join('')}</ul>` : '');
+  const more = (s.f || []).length ? `<details class="mini"><summary>More links <small>${s.f.length} · optional</small></summary><div class="body">${s.f.map(j => frItem(p.further[j])).join('')}</div></details>` : '';
+  return part(1, `<p class="ask">${z.q}</p>`)
+    + part(2, `<p>${z.why}</p>`)
+    + part(3, z.idea.map(x => `<p>${x}</p>`).join('') + `<pre class="dia" tabindex="0">${esc(z.dia)}</pre>` + block(z.lang === 'sh' ? 'Try it: shell, with CC=gcc or clang' : 'Try it: example.c', z.code, true) + block('It prints', z.out))
+    + part(4, `<ul class="ticks">${tick(`u:${p.num}:${i}`, z.build.do)}</ul><dl><dt>Input</dt><dd>${z.build.in}</dd><dt>Expected</dt><dd>${z.build.out}</dd></dl><details class="mini"><summary>Hints <small>${z.build.hints.length}</small></summary><div class="body"><ul class="pts">${z.build.hints.map(h => `<li>${h}</li>`).join('')}</ul></div></details>`)
+    + part(5, `<ul class="ticks">${tick(inList ? `c:${p.num}:${z.real.at}` : `s:${p.num}:${i}`, codeItem(path + ' — ' + z.real.fn) + `<span class="n q">${z.real.q}</span>`)}</ul>${rest.length ? `<details class="mini"><summary>More source <small>${rest.length} · optional</small></summary><div class="body"><ul class="ticks">${rest.map(j => tick(`c:${p.num}:${j}`, codeItem(p.code[j][0]) + (p.code[j][1] ? `<span class="n">${p.code[j][1]}</span>` : ''))).join('')}</ul></div></details>` : ''}`)
+    + part(6, `<ul class="ticks">${z.check.map((q, j) => tick(`k:${p.num}:${i}:${j}`, q)).join('')}</ul>`)
+    + (read || more ? part(7, read + more, 'what to read, and what for') : part(7, '<p>Nothing more needed here: this section covers it.</p>'));
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (!b) return; const t = document.getElementById(b.dataset.sub); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+const sectionPct = (p, i) => { const r = ratio(partKeys(p, i)); return r >= 1 ? 'done' : r > 0 ? fmt(r) : ''; };
+function topicBody(p) {
+  const first = Math.max(0, p.sub.findIndex((_, i) => ratio(partKeys(p, i)) < 1));
+  return `<section class="study"><h3>Study <small>${p.sub.length} sections</small></h3>${p.sub.map((s, i) => `<details class="subt" id="sub-${p.num}-${i}" ${i === first ? 'open' : ''}><summary><span class="sn">${i + 1}</span><span class="st"><b>${esc(s.t)}</b><span class="sq">${s.study.q}</span></span><small data-sec="${i}">${sectionPct(p, i)}</small></summary><div class="body"><p class="covers"><b>Covers</b> ${s.pts.join(' · ')}</p>${studyBody(p, i)}</div></details>`).join('')}</section>`;
+}
 function dossier(p) {
   const l = lineOf.get(p.num), i = P.indexOf(p), prev = P[i - 1], next = P[i + 1];
   const r = pctOf(p);
@@ -171,8 +185,8 @@ function dossier(p) {
   <div class="prog"><span class="bar"><i id="dbar" style="width:${r * 100}%;background:${l.color}"></i></span><span id="dpct">${fmt(r)}</span></div>
   ${topicBody(p)}
   ${spec.map(s => `<section><h3>${esc(s.title)}</h3>${s.items.map(([t, c]) => `<div class="cmd"><header><span>${esc(t)}</span><button type="button" data-copy>Copy</button></header><pre><code>${esc(c)}</code></pre></div>`).join('')}</section>`).join('')}
-  <section><h3>Exercises <small>${p.ex.length}</small></h3><ul class="ticks">${p.ex.map((e, j) => [e, j]).sort((a, b) => (RANK[String(a[0][0]).toLowerCase()] ?? 9) - (RANK[String(b[0][0]).toLowerCase()] ?? 9) || a[1] - b[1]).map(([[tier, title, body], j]) => { const t = String(tier).toLowerCase(); return tick(`x:${p.num}:${j}`, `<span class="ex"><span class="tier ${t}">${t}</span><b>${esc(title)}</b><p>${body}</p></span>`); }).join('')}</ul></section>
-  <section><h3>Checkpoints <small>${p.check.length}</small></h3><ul class="ticks">${p.check.map((q, j) => tick(`q:${p.num}:${j}`, q)).join('')}</ul></section>
+  <section><h3>More practice <small>${p.ex.length} exercises · pick a few</small></h3><ul class="ticks">${p.ex.map((e, j) => [e, j]).sort((a, b) => (RANK[String(a[0][0]).toLowerCase()] ?? 9) - (RANK[String(b[0][0]).toLowerCase()] ?? 9) || a[1] - b[1]).map(([[tier, title, body], j]) => { const t = String(tier).toLowerCase(); return tick(`x:${p.num}:${j}`, `<span class="ex"><span class="tier ${t}">${t}</span><b>${esc(title)}</b><p>${body}</p></span>`); }).join('')}</ul></section>
+  <section><h3>Station checkpoints <small>${p.check.length}</small></h3><ul class="ticks">${p.check.map((q, j) => tick(`q:${p.num}:${j}`, q)).join('')}</ul></section>
   ${more.length ? `<details><summary>More docs on this station <small>${more.length}</small></summary><div class="body">${more.map(d => `<div class="fr"><span class="ty">${d[0].startsWith('ec:') ? 'BOOK' : 'DOCS'}</span><div>${d[0].startsWith('http') ? `<a href="${esc(d[0])}" target="_blank" rel="noopener">${esc(d[1])}</a>` : esc(d[1].replace(/ · p\.(\S+)$/, ' · p.$1'))}</div></div>`).join('')}</div></details>` : ''}
   <div class="nav2">${prev ? `<a href="#/p/${prev.num}"><small>← ${lab(prev.num)}</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="#/p/${next.num}"><small>${lab(next.num)} →</small>${esc(next.title)}</a>` : ''}</div>
 </div>`;
@@ -230,7 +244,7 @@ function route() {
 function refresh() {
   $('#pct').textContent = fmt(ratio(allKeys()));
   const open = (location.hash.match(/^#\/p\/(\d\d)$/) || [])[1];
-  if (open && $('#dpct')) { const r = pctOf(byNum.get(open)); $('#dpct').textContent = fmt(r); $('#dbar').style.width = r * 100 + '%'; }
+  if (open && $('#dpct')) { const r = pctOf(byNum.get(open)); $('#dpct').textContent = fmt(r); $('#dbar').style.width = r * 100 + '%'; document.querySelectorAll('[data-sec]').forEach(e => { e.textContent = sectionPct(byNum.get(open), +e.dataset.sec); }); }
 }
 function rerenderMapBits() { // after a tick: labels, legend, stations
   if (cur !== 'map') return;
@@ -243,6 +257,7 @@ function rerenderMapBits() { // after a tick: labels, legend, stations
 document.addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.k; if (!k) return;
   if (e.target.checked) S[k] = 1; else delete S[k];
+  document.querySelectorAll('.ck').forEach(c => { if (c.dataset.k === k) c.checked = e.target.checked; }); // one source or book section can appear in two study sections
   save(); refresh(); rerenderMapBits();
 });
 document.addEventListener('click', e => {
