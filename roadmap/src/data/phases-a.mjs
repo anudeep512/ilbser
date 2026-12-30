@@ -180,7 +180,7 @@ export const phases = [
       ['https://github.com/redis/redis/blob/3f8a92e4aadece275fb4457451a42749c5bbd720/src/sds.c — sdshdr8..sdshdr64 (via sds.h), SDS_HDR, sdsReqType()', 'packed headers chosen by size class; the flags byte at s[-1] has no padding to hide behind'],
       ['https://github.com/sqlite/sqlite/blob/master/src/sqliteInt.h — ROUND8, EIGHT_BYTE_ALIGNMENT', 'how a portable engine reasons about alignment without trusting struct layout'],
       ['https://github.com/fluent/fluent-bit/blob/11b1abf9ce8eb925d648fd9f78ab688f18750592/lib/msgpack-c/include/msgpack/object.h — msgpack_object, msgpack_object_kv', 'measure its padding on x86-64 vs 32-bit with offsetof'],
-      ['https://github.com/nanopb/nanopb/blob/master/pb_decode.c — pb_istream_t usage, const pb_msgdesc_t', 'const descriptors in static storage drive decoding instead of struct memcpy']
+      ['https://github.com/nanopb/nanopb/blob/0.4.9.1/pb_decode.c — pb_istream_t usage, const pb_msgdesc_t', 'const descriptors in static storage drive decoding instead of struct memcpy']
     ],
     ex: [
       ['warm', 'offsetof dumper', 'Write a macro <code>DUMP_LAYOUT(T, f1, f2, ...)</code> that prints size, alignof and each field offset and gap (EC p.41). Artifact: dumps of ser_value and three wire-ish structs in test/layout.txt.'],
@@ -230,7 +230,7 @@ export const phases = [
     ],
     code: [
       ['https://github.com/sqlite/sqlite/blob/master/src/util.c — sqlite3Get4byte(), sqlite3Put4byte()', 'big-endian load with compiler-specific fast paths and a portable fallback'],
-      ['https://github.com/nanopb/nanopb/blob/master/pb_decode.c — pb_decode_fixed32(), pb_decode_fixed64()', 'little-endian assembly from bytes, with a memcpy fast path gated on endianness'],
+      ['https://github.com/nanopb/nanopb/blob/0.4.9.1/pb_decode.c — pb_decode_fixed32(), pb_decode_fixed64()', 'little-endian assembly from bytes, with a memcpy fast path gated on endianness'],
       ['https://github.com/intel/tinycbor/blob/main/src/cborparser.c — extract_number_and_advance(), _cbor_value_decode_int64_internal()', 'big-endian CBOR argument widths 1/2/4/8 decoded from a cursor'],
       ['https://github.com/Maratyszcza/FP16/blob/master/include/fp16/fp16.h — fp32_to_bits(), fp32_from_bits()', 'bit-casting a float to uint32_t without aliasing UB']
     ],
@@ -280,7 +280,7 @@ export const phases = [
       ['ec:4.28', 'pointer arithmetic: p + n past end is UB']
     ],
     code: [
-      ['https://github.com/nanopb/nanopb/blob/master/pb_decode.c — pb_decode_varint32_eof(), pb_decode_varint(), pb_decode_svarint()', 'overlong and overflow checks, plus zigzag decode in one line'],
+      ['https://github.com/nanopb/nanopb/blob/0.4.9.1/pb_decode.c — pb_decode_varint32_eof(), pb_decode_varint(), pb_decode_svarint()', 'overlong and overflow checks, plus zigzag decode in one line'],
       ['https://github.com/sqlite/sqlite/blob/master/src/util.c — sqlite3PutVarint(), sqlite3GetVarint(), sqlite3GetVarint32()', 'a big-endian prefix varint whose ninth byte carries 8 bits'],
       ['https://github.com/sqlite/sqlite/blob/master/src/sqliteInt.h — getVarint32, putVarint32 macros', 'single-byte fast path inlined before the call'],
       ['https://github.com/intel/tinycbor/blob/main/src/cborparser.c — extract_number_and_advance()', 'CBOR chooses a length prefix instead of continuation bits: compare cost']
@@ -487,7 +487,7 @@ export const phases = [
       ['https://github.com/redis/hiredis/blob/master/read.c — redisReaderFeed()', 'transport-agnostic feeding: bytes in, replies out, no I/O inside the parser'],
       ['https://github.com/redis/redis/blob/3f8a92e4aadece275fb4457451a42749c5bbd720/deps/hiredis/test.c — reader tests with split input', 'how to test a framer without a network'],
       ['https://github.com/redis/hiredis/blob/master/examples/example.c', 'the client side of a framed request/response loop'],
-      ['https://github.com/nanopb/nanopb/blob/master/pb_decode.c — pb_istream_from_buffer(), pb_read(), callback streams', 'a stream abstraction that lets one decoder read from a buffer or a socket']
+      ['https://github.com/nanopb/nanopb/blob/0.4.9.1/pb_decode.c — pb_istream_from_buffer(), pb_read(), callback streams', 'a stream abstraction that lets one decoder read from a buffer or a socket']
     ],
     ex: [
       ['warm', 'read_full and write_full', 'Write loops over <code>read/write</code> that retry on EINTR and partial counts and report EOF mid-frame as an error (EC p.174). Artifact: tests over a socketpair forced to 1-byte transfers.'],

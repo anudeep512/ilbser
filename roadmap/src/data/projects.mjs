@@ -63,7 +63,7 @@ const R = {
   tinycbor: ['TinyCBOR streaming parser API', 'https://intel.github.io/tinycbor/current/a00047.html'],
   sax: ['msgpack-c SAX-style unpack (issue 418)', 'https://github.com/msgpack/msgpack-c/issues/418'],
   xmacro: ['X macros and serialization', 'https://en.wikibooks.org/wiki/C_programming/X_macros_and_serialization'],
-  ddia: ['DDIA ch.4', 'https://dataintensive.net/'],
+  ddia: ['DDIA, “Encoding and Evolution” (1st ed. ch. 4, 2nd ed. ch. 5): “Formats for Encoding Data” for the encodings, “Modes of Dataflow” for who reads them', 'https://dataintensive.net/'],
   regehr: ['Regehr: UB guide', 'https://blog.regehr.org/archives/213'],
   postcard: ['Postcard wire format', 'https://postcard.jamesmunns.com/wire-format'],
   bsoncorpus: ['BSON corpus', 'https://github.com/mongodb/specifications/blob/master/source/bson-corpus/bson-corpus.md'],

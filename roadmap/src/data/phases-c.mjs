@@ -36,7 +36,7 @@ export const phases = [
       ['https://github.com/apache/avro/blob/main/lang/c/src/datafile.c — avro_file_writer_create(), avro_file_reader(), block/sync handling', 'how the writer buffers a block, counts objects, then emits size + sync; how the reader re-syncs'],
       ['https://github.com/apache/avro/blob/main/lang/c/src/resolved-writer.c — avro_resolved_writer_new()', 'resolution compiled once into a tree of per-type handlers; promotion int→long→float→double'],
       ['https://github.com/apache/avro/blob/main/lang/c/src/avro/resolver.h', 'the public resolver API: what avro-c treats as "plan" vs "datum"'],
-      ['https://github.com/apache/avro/blob/main/lang/c/src/datum_read.c', 'skipping writer-only fields: why every type needs a skip() path'],
+      ['https://github.com/apache/avro/blob/main/lang/c/src/datum_skip.c — avro_skip_data()', 'skipping writer-only fields: why every type needs a skip() path'],
     ],
     ex: [
       ['warm', 'Hex-encode by hand', 'Encode a record {long id=-3, string name="ok", array&lt;int&gt;=[1,2]} on paper, then make <code>libser/fmt/avro</code> emit exactly those bytes (zigzag via unsigned shifts, EC p.49 and p.86). Artifact: golden-bytes test.'],
@@ -97,7 +97,7 @@ export const phases = [
     ],
     further: [
       ['BLOG', 'Schema evolution in Avro, Protocol Buffers and Thrift (Kleppmann)', KLEPP, 'how tags vs field names decide what can evolve'],
-      ['BOOK', 'Designing Data-Intensive Applications, ch.4 Encoding and Evolution', 'https://dataintensive.net/', 'the canonical overview of forward/backward compatibility'],
+      ['BOOK', 'Designing Data-Intensive Applications, 1st ed. ch. 4 / 2nd ed. ch. 5 “Encoding and Evolution”: “The Merits of Schemas” and “Modes of Dataflow”', 'https://dataintensive.net/', 'the canonical overview of forward/backward compatibility'],
       ['VIDEO', 'Schema Compatibility | Schema Registry 101', 'https://www.youtube.com/watch?v=vQ4mPepAM7Q', 'Confluent walk-through of each compatibility mode'],
       ['DOCS', 'Confluent: Schema Compatibility pattern', 'https://developer.confluent.io/patterns/event-stream/schema-compatibility/', 'short pattern page with producer/consumer upgrade order'],
       ['FORUM', 'FULL vs FULL_TRANSITIVE (StackOverflow)', 'https://stackoverflow.com/questions/53224005/difference-between-full-compatibility-and-transitive-full-compatibility', 'worked counterexample'],
@@ -217,7 +217,7 @@ export const phases = [
     ],
     code: [
       ['https://github.com/aeron-io/simple-binary-encoding/blob/master/sbe-tool/src/main/java/uk/co/real_logic/sbe/generation/c/CGenerator.java', 'the C codec generator: what an SBE flyweight looks like in C'],
-      ['https://github.com/aeron-io/simple-binary-encoding/blob/master/sbe-tool/src/test/java/uk/co/real_logic/sbe/generation/c/CGeneratorTest.java', 'expected generated-C behaviour as tests'],
+      ['https://github.com/aeron-io/simple-binary-encoding/blob/master/sbe-tool/src/test/java/uk/co/real_logic/sbe/generation/c/CGeneratorTest.java', 'the generator’s own test: a small one, for infinity literals only'],
       ['https://github.com/FIXTradingCommunity/fix-sbe-examples', 'reference message schemas and sample encodings'],
       ['https://github.com/FIXTradingCommunity/fix-simple-binary-encoding/blob/master/v1-0-RC3/resources/SimpleBinary1-0.xsd', 'the schema grammar your generator must accept'],
     ],
@@ -331,7 +331,7 @@ export const phases = [
       ['BLOG', 'Benchmark of serializers (pkok)', 'https://pkok.github.io/2020/01/28/', 'yas vs capnproto vs flatbuffers with methodology notes'],
       ['BLOG', 'Benchmarking JSON vs Protobuf vs FlatBuffers', 'https://medium.com/@harshiljani2002/benchmarking-data-serialization-json-vs-protobuf-vs-flatbuffers-3218eecdba77', 'a simple baseline to critique'],
       ['BLOG', 'Cap\'n Proto, FlatBuffers, and SBE: benchmarks?', 'https://capnproto.org/news/2014-06-17-capnproto-flatbuffers-sbe.html', 'the argument against contrived benchmarks'],
-      ['BOOK', 'Designing Data-Intensive Applications, ch.4', 'https://dataintensive.net/', 'size comparison of one record across formats'],
+      ['BOOK', 'Designing Data-Intensive Applications, 1st ed. ch. 4 / 2nd ed. ch. 5 “Encoding and Evolution”: “JSON, XML, and Binary Variants” and “Avro”', 'https://dataintensive.net/', 'the byte counts given for the same record in each format; put yours beside them'],
       ['BLOG', 'Mechanical Sympathy: SBE benchmark', 'https://mechanical-sympathy.blogspot.com/2014/05/simple-binary-encoding.html', 'how a latency-focused team measures codecs'],
     ],
   },
@@ -364,7 +364,7 @@ export const searched = [
   ['papers', 'Viotti binary serialization benchmark; Grammarinator; Kafka schema evolution', 3],
   ['forums', 'StackOverflow Avro container, FULL vs FULL_TRANSITIVE; flatbuffers google group; rust-lang users', 4],
   ['issues/CVEs', 'CVE-2015-5237 protobuf, cJSON/libcbor/asn1c CVEs', 2],
-  ['books', 'DDIA ch.4', 1],
+  ['books', 'DDIA, “Encoding and Evolution”', 1],
   ['university courses', 'not searched separately (budget)', 0],
   ['X', 'Varda on Cap\'n Web vs zero-copy (seen, not kept)', 0],
 ];

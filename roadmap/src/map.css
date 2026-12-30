@@ -34,7 +34,7 @@ code{font:500 .82em/1.3 var(--mono);background:var(--paper-2);border-radius:3px;
 .menu li button:hover{background:var(--paper-2)}
 
 /* ---------- map page */
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,520px);gap:28px;max-width:1360px;margin:0 auto;padding:28px 22px 80px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,680px);gap:28px;max-width:1440px;margin:0 auto;padding:28px 22px 80px}
 .poster{min-width:0}
 .title{margin:0 0 6px;font:800 clamp(40px,6.4vw,78px)/.9 var(--sans);font-stretch:68%;text-transform:uppercase;letter-spacing:-.005em}
 .title em{font-style:normal;color:#C8442B}
@@ -187,18 +187,47 @@ details>.body{padding:0 14px 12px}
 .it .n,.it .fn{overflow-wrap:anywhere}
 .ex details{display:none}
 .title{font-size:clamp(34px,5.4vw,66px)}
-/* subtopic outline and per-subtopic blocks */
-.outline ol{margin:0;padding:0;list-style:none;counter-reset:o;border:1.5px solid var(--ink);background:var(--paper)}
-.outline li{counter-increment:o;border-top:1px solid var(--rule)}.outline li:first-child{border-top:0}
-.outline button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:28px 1fr;column-gap:10px;width:100%;padding:10px 12px;cursor:pointer}
-.outline button::before{content:counter(o);grid-row:span 2;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--card);font:700 11px/1 var(--mono)}
-.outline button b{font:700 15px/1.3 var(--sans)}.outline button span{color:var(--ink-2);font-size:13px;line-height:1.45}
-.outline button:hover b,.outline button:focus-visible b{text-decoration:underline;text-underline-offset:3px}
-.outline button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.subt{scroll-margin-top:12px}
-.subt h3{text-transform:none;letter-spacing:0;font-size:17px;align-items:center}
-.subt h3 .sn{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--card);font:700 11px/1 var(--mono)}
-.subt ul.pts{margin:0 0 10px;padding:0 0 0 18px;color:var(--ink-2);font-size:14px;line-height:1.5}
-.subt h4{display:flex;gap:8px;align-items:baseline;margin:14px 0 6px;font:800 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-.subt h4 small{font:600 10px/1 var(--mono);letter-spacing:0;text-transform:none;color:var(--ink-3)}
-.subt .sf{padding:0}
+/* ---------- study sections: seven parts, always in the same order */
+.study .subt{margin-top:12px;scroll-margin-top:8px}
+.subt>summary{align-items:flex-start;gap:12px;padding:13px 14px;letter-spacing:0;text-transform:none}
+.subt>summary::before{display:none}
+.subt[open]>summary{border-bottom:2px solid var(--ink);background:var(--paper)}
+.sn{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--card);font:700 12px/1 var(--mono)}
+.st{flex:1;min-width:0}
+.st b{display:block;font:800 17px/1.25 var(--sans);font-stretch:88%}
+.st .sq{display:block;margin-top:3px;font:400 14px/1.45 var(--sans);color:var(--ink-2)}
+.subt[open] .st .sq{display:none}
+.subt>.body{padding:12px 16px 18px}
+.covers{margin:0;font-size:13px;color:var(--ink-3)}
+.covers b{font-weight:700}
+.part{margin-top:22px}
+.part h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:800 12px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.part h4 i{flex:none;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--ink);border-radius:5px;font:700 11px/1 var(--mono);letter-spacing:0}
+.part h4 small{font:500 12px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.part p{margin:0 0 10px}
+.part .ask{margin:0;padding:12px 14px;background:var(--paper-2);border-left:5px solid var(--ink);border-radius:0 6px 6px 0;font:700 18px/1.35 var(--sans);font-stretch:92%}
+.part h5{margin:14px 0 2px;font:700 13px/1.35 var(--sans);color:var(--ink-2)}
+.part h5:first-of-type{margin-top:0}
+/* the bundled mono font has no box-drawing glyphs and is wide; code and diagrams use the system one */
+.dia,.subt .cmd pre{font:400 13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;tab-size:4;white-space:pre}
+.dia{margin:12px 0;padding:12px 14px;overflow-x:auto;background:var(--paper);border:1.5px dashed var(--ink-3);border-radius:8px}
+.subt .cmd pre{max-height:none}
+.part dl{margin:8px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+.part dt{font:700 12px/1.8 var(--sans);color:var(--ink-3)}
+.part dd{margin:0}
+.part ul.pts{margin:0;padding:0 0 0 18px}
+.part ul.pts li{margin:4px 0}
+.part .it b{font-weight:700}
+.it .n.q{font-size:15px;color:var(--ink);margin-top:5px}
+details.mini{margin-top:10px;border-width:1.5px;border-color:var(--rule)}
+details.mini>summary{padding:9px 12px;font:700 13px/1.2 var(--sans);letter-spacing:0;text-transform:none}
+.ecs{color:var(--ink-3)}
+@media (max-width:640px){
+  .subt>summary{padding:12px 10px;gap:9px}
+  .subt>.body{padding:10px 11px 16px}
+  .part .ask{font-size:17px}
+  .dia,.subt .cmd pre{font-size:12px}
+  .part dl{grid-template-columns:minmax(0,1fr);gap:0}
+  .part dd{margin-bottom:8px}
+}
+.side { overflow-wrap: anywhere; }
